@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Burguer Pro</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:'Poppins',sans-serif;}
+body{background:#0f0c29;color:#fff;}
+
+.app{max-width:420px;margin:auto;min-height:100vh;display:flex;flex-direction:column;}
+
+header{
+padding:20px;
+background:linear-gradient(135deg,#1f1c2c,#302b63);
+}
+
+/* LOGO */
+.logo-area{
+display:flex;
+align-items:center;
+gap:12px;
+}
+
+.logo{
+width:45px;
+height:45px;
+animation:float 3s ease-in-out infinite;
+}
+
+.logo svg{
+width:100%;
+height:100%;
+filter:drop-shadow(0 0 10px rgba(255,107,107,0.5));
+animation:glow 2s infinite alternate;
+}
+
+@keyframes float{
+0%{transform:translateY(0px);}
+50%{transform:translateY(-6px);}
+100%{transform:translateY(0px);}
+}
+
+@keyframes glow{
+from{filter:drop-shadow(0 0 5px #ff6b6b);}
+to{filter:drop-shadow(0 0 20px #feca57);}
+}
+
+header h1{font-size:18px;font-weight:600;}
+header span{font-size:12px;color:#a29bfe;}
+
+.screen{display:none;padding:20px;flex:1;overflow:auto;}
+.active{display:block;}
+
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:15px;}
+
+.card{background:#1c1a3a;padding:15px;border-radius:16px;margin-bottom:10px;}
+
+.big{grid-column:span 2;background:linear-gradient(135deg,#6c5ce7,#4834d4);}
+
+.label{font-size:12px;opacity:0.7;}
+.value{font-size:18px;font-weight:600;margin-top:5px;}
+.alert{font-size:12px;color:#ff7675;margin-top:5px;}
+
+.frase{
+margin-top:12px;
+font-size:12px;
+text-align:center;
+font-style:italic;
+color:#feca57;
+opacity:0.9;
+}
+
+input,select{
+width:100%;padding:10px;margin-top:5px;border-radius:10px;border:none;background:#2a275a;color:#fff;
+}
+
+button{
+width:100%;padding:12px;margin-top:10px;border:none;border-radius:12px;background:#6c5ce7;color:#fff;font-weight:600;
+}
+
+button.danger{background:#e74c3c;}
+
+.nav{display:flex;justify-content:space-around;background:#1f1c2c;padding:10px;}
+.nav button{background:none;color:#fff;font-size:11px;}
+</style>
+</head>
+
+<body>
+
+<div class="app">
+
+<header>
+<div class="logo-area">
+
+<div class="logo">
+<svg viewBox="0 0 100 100">
+<!-- pão topo -->
+<ellipse cx="50" cy="30" rx="35" ry="18" fill="#f5b041"/>
+<!-- carne -->
+<rect x="20" y="40" width="60" height="10" rx="5" fill="#6e2c00"/>
+<!-- queijo -->
+<rect x="25" y="50" width="50" height="8" rx="4" fill="#f4d03f"/>
+<!-- alface -->
+<rect x="22" y="58" width="56" height="6" rx="3" fill="#27ae60"/>
+<!-- pão base -->
+<ellipse cx="50" cy="70" rx="35" ry="12" fill="#d68910"/>
+</svg>
+</div>
+
+<div>
+<h1>Burguer Pro</h1>
+<span>Controle Inteligente de Negócios</span>
+</div>
+
+</div>
+</header>
+
+<!-- HOME -->
+<div id="home" class="screen active"></div>
+
+<!-- FINANCEIRO -->
+<div id="financeiro" class="screen">
+<div class="card">
+<input type="number" id="valor" placeholder="Valor do faturamento">
+<button onclick="addFinanceiro()">Adicionar</button>
+</div>
+<div id="listaFinanceiro"></div>
+</div>
+
+<!-- ESTOQUE -->
+<div id="estoque" class="screen">
+<div class="card">
+<input id="nomeItem" placeholder="Nome do item">
+<input type="number" id="entradaItem" placeholder="Entrada">
+<button onclick="addEntrada()">Entrada</button>
+
+<input type="number" id="saidaItem" placeholder="Saída">
+<button onclick="addSaida()">Saída</button>
+</div>
+<div id="listaEstoque"></div>
+</div>
+
+<!-- RELATORIO -->
+<div id="relatorio" class="screen">
+<div class="card">
+<select id="tipoRel">
+<option value="fin">Faturamento</option>
+<option value="est">Estoque</option>
+</select>
+
+<select id="filtro">
+<option value="7">7 dias</option>
+<option value="30">30 dias</option>
+<option value="custom">Personalizado</option>
+</select>
+
+<input type="date" id="dataInicio">
+<input type="date" id="dataFim">
+
+<button onclick="gerarRelatorio()">Gerar</button>
+<button onclick="exportarWhats()">WhatsApp</button>
+<button onclick="exportarExcel()">Excel</button>
+</div>
+
+<div id="resultado"></div>
+</div>
+
+<!-- NAV -->
+<div class="nav">
+<button onclick="nav('home')">INÍCIO</button>
+<button onclick="nav('financeiro')">FINANCEIRO</button>
+<button onclick="nav('estoque')">ESTOQUE</button>
+<button onclick="nav('relatorio')">RELATÓRIO</button>
+</div>
+
+</div>
+
+<script>
+
+let financeiro = JSON.parse(localStorage.getItem('fin')||'[]');
+let estoque = JSON.parse(localStorage.getItem('est')||'[]');
+
+function nav(id){
+document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+document.getElementById(id).classList.add('active');
+renderHome();
+}
+
+function salvar(){
+localStorage.setItem('fin',JSON.stringify(financeiro));
+localStorage.setItem('est',JSON.stringify(estoque));
+render();
+renderHome();
+}
+
+function renderHome(){
+
+let hoje=new Date().toDateString();
+
+let hojeTotal=financeiro.filter(f=>new Date(f.data).toDateString()==hoje)
+.reduce((a,b)=>a+b.valor,0);
+
+let estoqueTotal=estoque.reduce((a,b)=>a+b.qtd,0);
+let baixo=estoque.filter(e=>e.qtd<=5);
+
+document.getElementById('home').innerHTML=`
+<div class="card big">
+<div class="label">Faturamento Hoje</div>
+<div class="value">R$ ${hojeTotal.toFixed(2)}</div>
+</div>
+
+<div class="grid">
+
+<div class="card">
+<div class="label">Itens em Estoque</div>
+<div class="value">${estoqueTotal}</div>
+</div>
+
+<div class="card big">
+<div class="label">Alertas de Estoque</div>
+<div class="value">${baixo.length} itens baixos</div>
+${baixo.map(i=>`<div class="alert">${i.nome} (${i.qtd})</div>`).join('')}
+
+<div class="frase">
+"Tudo posso naquele que me fortalece"
+</div>
+
+</div>
+
+</div>
+`;
+}
+
+// FINANCEIRO
+function addFinanceiro(){
+let v=parseFloat(document.getElementById('valor').value||0);
+financeiro.push({valor:v,data:new Date().toISOString()});
+salvar();
+}
+
+// ESTOQUE
+function addEntrada(){
+let nome=document.getElementById('nomeItem').value.toLowerCase();
+let qtd=parseInt(document.getElementById('entradaItem').value);
+if(!nome||!qtd)return;
+
+let item=estoque.find(e=>e.nome===nome);
+item?item.qtd+=qtd:estoque.push({nome,qtd});
+salvar();
+}
+
+function addSaida(){
+let nome=document.getElementById('nomeItem').value.toLowerCase();
+let qtd=parseInt(document.getElementById('saidaItem').value);
+if(!nome||!qtd)return;
+
+let item=estoque.find(e=>e.nome===nome);
+if(item){
+item.qtd-=qtd;
+if(item.qtd<0)item.qtd=0;
+}
+salvar();
+}
+
+// RENDER
+function render(){
+
+document.getElementById('listaFinanceiro').innerHTML=
+financeiro.map(f=>`<div class="card">R$ ${f.valor.toFixed(2)}</div>`).join('');
+
+document.getElementById('listaEstoque').innerHTML=
+estoque.map(e=>`<div class="card">${e.nome} - ${e.qtd}</div>`).join('');
+}
+
+// RELATORIO
+function gerarRelatorio(){
+let tipo=document.getElementById('tipoRel').value;
+
+if(tipo=="fin"){
+let total=financeiro.reduce((a,b)=>a+b.valor,0);
+document.getElementById('resultado').innerHTML=`<div class="card">Total: R$ ${total.toFixed(2)}</div>`;
+}else{
+let total=estoque.reduce((a,b)=>a+b.qtd,0);
+document.getElementById('resultado').innerHTML=`<div class="card">Total itens: ${total}</div>`;
+}
+}
+
+// EXPORTAR
+function exportarWhats(){
+let tipo=document.getElementById('tipoRel').value;
+let txt="Relatório Burguer Pro:%0A";
+
+if(tipo=="fin"){
+financeiro.forEach(f=>txt+=`R$ ${f.valor}%0A`);
+}else{
+estoque.forEach(e=>txt+=`${e.nome}-${e.qtd}%0A`);
+}
+
+window.open(`https://wa.me/?text=${txt}`);
+}
+
+function exportarExcel(){
+let tipo=document.getElementById('tipoRel').value;
+let csv="";
+
+if(tipo=="fin"){
+csv="valor\n";
+financeiro.forEach(f=>csv+=`${f.valor}\n`);
+}else{
+csv="produto,quantidade\n";
+estoque.forEach(e=>csv+=`${e.nome},${e.qtd}\n`);
+}
+
+let blob=new Blob([csv]);
+let a=document.createElement('a');
+a.href=URL.createObjectURL(blob);
+a.download="relatorio.csv";
+a.click();
+}
+
+render();
+renderHome();
+
+</script>
+
+</body>
+</html>
